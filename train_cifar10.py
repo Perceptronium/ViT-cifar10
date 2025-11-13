@@ -3,16 +3,17 @@ import torch.nn as nn
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
 from torch.optim import AdamW
+import matplotlib.pyplot as plt
 
 from vision_transformer import VisionTransformer
 from vit_configs import ViTConfig
 
 cfg = ViTConfig()
-epochs = 100
-batch_size = 32
+epochs = 300
+batch_size = 128
 lr = 1e-3
-device = 'cpu'
-
+device = 'cuda:0'
+torch.manual_seed(0)
 
 transform = transforms.Compose([
     transforms.ToTensor(),
@@ -48,6 +49,9 @@ optimizer = AdamW(params=model.parameters(), lr=lr)
 
 criterion = nn.CrossEntropyLoss()
 
+train_accs = []
+test_accs = []
+
 for epoch in range(1, epochs + 1):
     # Train
     model.train()
@@ -72,6 +76,7 @@ for epoch in range(1, epochs + 1):
 
     train_loss = total_loss / total
     train_acc = correct / total * 100.0
+    train_accs.append(train_acc)
 
     # Eval
     model.eval()
@@ -88,6 +93,7 @@ for epoch in range(1, epochs + 1):
             total += labels.size(0)
 
     test_acc = correct / total * 100.0
+    test_accs.append(test_acc)
 
     print(
         f"Epoch {epoch:02d}: "
@@ -95,3 +101,12 @@ for epoch in range(1, epochs + 1):
         f"train_acc={train_acc:.2f}% "
         f"test_acc={test_acc:.2f}%"
     )
+
+plt.close('all')
+fig, ax = plt.subplots(1, 1, constrained_layout=True, figsize=(5,3))
+ax.plot(train_accs, label="train")
+ax.set_xlabel("Epochs", fontsize=16)
+ax.set_ylabel("Accuracy (train)", fontsize=16)
+ax.set_title("Sanity check: overfitting a ViT on CIFAR10", fontsize=14)
+ax.grid(which="both", alpha=0.9)
+plt.savefig("./sanity_check.pdf")
